@@ -1,0 +1,66 @@
+name: reels-categorizator
+
+services:
+  postgres:
+    # Свой образ на базе pgvector: pgvector нужен для Фазы 6 (эмбеддинги),
+    # а поверх доставлен русский словарь hunspell — встроенный snowball-стеммер
+    # не справляется с морфологией (подробности в docker/postgres/Dockerfile).
+    build: ./docker/postgres
+    image: reels-postgres:latest
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # Личный бот, а не аналитическая нагрузка — незачем занимать память впустую.
+    command: >
+      postgres
+      -c shared_buffers=128MB
+      -c max_connections=50
+
+  bot:
+    build: .
+    image: reels-categorizator:latest
+    restart: unless-stopped
+    command: ["python", "-m", "bot.main"]
+    env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./data/thumbs:/data/thumbs
+
+  worker:
+    build: .
+    image: reels-categorizator:latest
+    restart: unless-stopped
+    command: ["python", "-m", "bot.worker"]
+    env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      # Куки Instagram: --cookies-from-browser в контейнере не работает,
+      # поэтому пробрасываем файл, экспортированный из браузера.
+      - ./secrets/cookies.txt:/secrets/cookies.txt:ro
+      # Куки TikTok не обязательны (см. README, «Куки TikTok») — раскомментируй
+      # и положи secrets/tiktok_cookies.txt, если понадобится возрастной или
+      # регионально закрытый контент. Монтирование пути, которого нет на
+      # хосте, Docker создаст как пустую директорию, а не ошибку, поэтому
+      # строка закомментирована по умолчанию.
+      # - ./secrets/tiktok_cookies.txt:/secrets/tiktok_cookies.txt:ro
+      - ./data/thumbs:/data/thumbs
+      - media:/data/media
+
+volumes:
+  pgdata:
+  # Временные mp4/wav/кадры. Отдельный volume, а не bind-mount: файлы удаляются
+  # сразу после анализа и засорять рабочий каталог им незачем.
+  media:

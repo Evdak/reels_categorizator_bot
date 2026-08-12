@@ -1,0 +1,14 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+uv.lock
+
+# Секреты и данные — в репозиторий не попадают
+secrets/*
+!secrets/.gitkeep
+certs/*.crt
+data/media/*
+data/thumbs/*
+!data/**/.gitkeep

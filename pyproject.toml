@@ -1,0 +1,45 @@
+[project]
+name = "reels-categorizator-bot"
+version = "0.1.0"
+description = "Telegram bot that catalogs Instagram Reels and TikTok videos and makes them searchable"
+requires-python = ">=3.12"
+
+dependencies = [
+    "aiogram>=3.15",
+    "asyncpg>=0.30",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "yt-dlp>=2026.1.1",
+    "langgraph>=0.2.60",
+    "langgraph-checkpoint-postgres>=2.0.0",
+    # Второй драйвер Postgres, и это не оплошность: чекпоинтер LangGraph написан
+    # на psycopg, а весь остальной код — на asyncpg (он же даёт LISTEN/NOTIFY).
+    # Переписывать чекпоинтер под asyncpg — сотни строк протокола на свой риск.
+    # Вариант binary тянет libpq в колесе: без него psycopg падает на импорте
+    # (проверено — в образе нет ни libpq, ни psycopg_binary).
+    "psycopg[binary,pool]>=3.2",
+    "langchain-gigachat>=0.3.0",
+    # Распознавание речи локально: SaluteSpeech с 15.07.2026 не подключает новых
+    # клиентов. faster-whisper — ctranslate2 без torch, работает на CPU.
+    "faster-whisper>=1.1.0",
+    # Уже тянется транзитивно через langchain-gigachat, но используется и
+    # напрямую (резолвинг коротких ссылок TikTok) — фиксируем явно.
+    "httpx>=0.27",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.8",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC"]
+# ASYNC240 требует trio.Path/anyio.Path вместо pathlib в async-функциях. У нас
+# это mkdir/exists/stat по локальным путям — микросекунды, тащить anyio ради них
+# смысла нет. Чтение файлов целиком (аудио для ASR) вынесено в asyncio.to_thread
+# отдельно, там задержка действительно заметна.
+ignore = ["ASYNC240"]
