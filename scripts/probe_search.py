@@ -53,7 +53,6 @@ async def run(query: str, *, user_id: int | None, quiet: bool) -> int:
     )
 
     await db.init_pool()
-    await db.apply_migrations()
 
     try:
         tg_user_id = await resolve_user(user_id)

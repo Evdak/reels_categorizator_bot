@@ -181,7 +181,6 @@ async def run() -> None:
     )
 
     await db.init_pool()
-    await db.apply_migrations()
 
     wake = asyncio.Event()
     log.info("Воркер запущен, слушаю канал %s", jobs.CHANNEL_NEW)

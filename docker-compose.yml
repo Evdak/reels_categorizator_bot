@@ -20,10 +20,13 @@ services:
       timeout: 5s
       retries: 10
     # Личный бот, а не аналитическая нагрузка — незачем занимать память впустую.
+    # max_connections поднят со штатных 50 до 100 при добавлении web: свои
+    # пулы (asyncpg + psycopg3 через Django) добавляют ещё ~10 соединений
+    # поверх тех, что уже держат bot/worker/checkpointer.
     command: >
       postgres
       -c shared_buffers=128MB
-      -c max_connections=50
+      -c max_connections=100
 
   bot:
     build: .
@@ -59,8 +62,62 @@ services:
       - ./data/thumbs:/data/thumbs
       - media:/data/media
 
+  web:
+    # Контекст — корень репозитория (нужны pyproject.toml и src/), а не
+    # docker/web/: Dockerfile лежит там же, что и у bot/worker, просто
+    # отдельным путём через dockerfile:.
+    build:
+      context: .
+      dockerfile: docker/web/Dockerfile
+    image: reels-web:latest
+    restart: unless-stopped
+    # migrate --noinput безопасен только после разовой ручной сверки схемы
+    # (`manage.py migrate catalog --fake` на уже существующей БД — см. план
+    # переноса миграций). На чистой БД (новое окружение) этот же migrate
+    # создаёт схему по-настоящему, включая RunSQL-блоки в 0001_initial.
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py collectstatic --noinput --clear &&
+             exec uvicorn config.asgi:application --host 0.0.0.0 --port 8000"
+    env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./data/thumbs:/data/thumbs
+      - django-static:/app/static
+
+  nginx:
+    build: ./docker/nginx
+    image: reels-nginx:latest
+    restart: unless-stopped
+    environment:
+      MINIAPP_HOST: ${MINIAPP_HOST}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - certbot-etc:/etc/letsencrypt
+      - certbot-www:/var/www/certbot
+      - ./data/thumbs:/data/thumbs:ro
+      - django-static:/app/static:ro
+    depends_on:
+      - web
+
+  # Не долгоживущий сервис: выпуск/продление сертификата запускается вручную
+  # (`docker compose run --rm certbot ...`) или из cron на хосте — см. README.
+  certbot:
+    image: certbot/certbot:latest
+    restart: "no"
+    volumes:
+      - certbot-etc:/etc/letsencrypt
+      - certbot-www:/var/www/certbot
+
 volumes:
   pgdata:
   # Временные mp4/wav/кадры. Отдельный volume, а не bind-mount: файлы удаляются
   # сразу после анализа и засорять рабочий каталог им незачем.
   media:
+  certbot-etc:
+  certbot-www:
+  django-static:

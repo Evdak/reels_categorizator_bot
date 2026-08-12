@@ -142,7 +142,6 @@ async def main() -> None:
     )
 
     await db.init_pool()
-    await db.apply_migrations()
 
     bot = Bot(
         token=settings.bot_token,

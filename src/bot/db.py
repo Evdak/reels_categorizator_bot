@@ -1,10 +1,15 @@
-"""Пул соединений, раннер миграций и доступ к данным."""
+"""Пул соединений и доступ к данным.
+
+Схему БД теперь ведут Django-миграции (src/webapp/catalog/migrations/) —
+раньше здесь был собственный раннер .sql-файлов из migrations/, его убрали
+вместе с самим каталогом при переходе на Django ORM как единственный
+источник схемы.
+"""
 
 from __future__ import annotations
 
 import json
 import logging
-from pathlib import Path
 from typing import Any
 
 import asyncpg
@@ -12,11 +17,6 @@ import asyncpg
 from bot.config import settings
 
 log = logging.getLogger(__name__)
-
-MIGRATIONS_DIR = Path(__file__).resolve().parents[2] / "migrations"
-
-# Произвольная константа: сериализует применение миграций между контейнерами.
-MIGRATION_LOCK_ID = 987654321
 
 _pool: asyncpg.Pool | None = None
 
@@ -44,50 +44,6 @@ async def close_pool() -> None:
     if _pool is not None:
         await _pool.close()
         _pool = None
-
-
-# --------------------------------------------------------------------------- #
-# Миграции
-# --------------------------------------------------------------------------- #
-
-async def apply_migrations() -> None:
-    """Применяет неприменённые .sql из migrations/ по возрастанию имени.
-
-    Каждый файл идёт в своей транзакции, а advisory-блокировка не даёт двум
-    контейнерам (bot и worker стартуют одновременно) применить одно и то же.
-    """
-    async with pool().acquire() as conn:
-        await conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS schema_migrations (
-                filename    TEXT PRIMARY KEY,
-                applied_at  TIMESTAMPTZ NOT NULL DEFAULT now()
-            )
-            """
-        )
-        # Обычная блокировка таблицы не годится: файлы применяются в отдельных
-        # транзакциях, а advisory-lock держится на всё время сессии.
-        await conn.execute("SELECT pg_advisory_lock($1)", MIGRATION_LOCK_ID)
-        try:
-            applied = {
-                row["filename"]
-                for row in await conn.fetch("SELECT filename FROM schema_migrations")
-            }
-            files = sorted(MIGRATIONS_DIR.glob("*.sql"))
-            if not files:
-                log.warning("Каталог миграций пуст: %s", MIGRATIONS_DIR)
-            for path in files:
-                if path.name in applied:
-                    continue
-                log.info("Применяю миграцию %s", path.name)
-                sql = path.read_text(encoding="utf-8")
-                async with conn.transaction():
-                    await conn.execute(sql)
-                    await conn.execute(
-                        "INSERT INTO schema_migrations (filename) VALUES ($1)", path.name
-                    )
-        finally:
-            await conn.execute("SELECT pg_advisory_unlock($1)", MIGRATION_LOCK_ID)
 
 
 # --------------------------------------------------------------------------- #

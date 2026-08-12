@@ -1142,7 +1142,6 @@ async def test_commands() -> None:
 
 async def main() -> int:
     await db.init_pool()
-    await db.apply_migrations()
     await cleanup()
     try:
         await test_queue()

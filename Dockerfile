@@ -36,7 +36,6 @@ RUN python -c "from faster_whisper import download_model; \
     download_model('${WHISPER_MODEL}', output_dir='/opt/models/${WHISPER_MODEL}')" \
     && chown -R 10001:10001 /opt/models
 
-COPY migrations/ ./migrations/
 COPY scripts/ ./scripts/
 COPY src/ ./src/
 

@@ -125,7 +125,6 @@ async def seed() -> None:
 
 async def main(do_clean: bool) -> int:
     await db.init_pool()
-    await db.apply_migrations()
     try:
         await (clean() if do_clean else seed())
     finally:

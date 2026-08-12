@@ -25,6 +25,10 @@ dependencies = [
     # Уже тянется транзитивно через langchain-gigachat, но используется и
     # напрямую (резолвинг коротких ссылок TikTok) — фиксируем явно.
     "httpx>=0.27",
+    # Веб-каталог (Telegram Mini App). ASGI, не WSGI: эндпоинты поиска зовут
+    # search_graph.ainvoke() и функции bot.db напрямую, без async_to_sync.
+    "django>=5.1,<6",
+    "uvicorn[standard]>=0.30",
 ]
 
 [dependency-groups]

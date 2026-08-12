@@ -1,0 +1,66 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Каталог рилсов</title>
+
+  <!-- Официальный SDK Telegram Mini Apps: обязателен как прямая ссылка на
+       telegram.org, самостоятельно не хостится. -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script>
+    // Начальная тема — до отрисовки CSS, чтобы не мигало светлой темой.
+    // Приоритет: цветовая схема клиента Telegram → системная тема устройства.
+    (function () {
+      var tg = window.Telegram && window.Telegram.WebApp;
+      var scheme = (tg && tg.colorScheme) ||
+        (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-bs-theme', scheme);
+    })();
+  </script>
+
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'miniapp/style.css' %}">
+</head>
+<body>
+  <div class="container-fluid py-3" style="max-width: 720px;">
+    <h1 class="h4 mb-3">Мой каталог рилсов</h1>
+
+    <div class="input-group mb-2">
+      <input type="text" id="search-input" class="form-control" placeholder="Что ищем?">
+    </div>
+    <div class="btn-group w-100 mb-3" role="group">
+      <button type="button" id="btn-search-plain" class="btn btn-outline-primary">
+        🔎 Обычный поиск
+      </button>
+      <button type="button" id="btn-search-ai" class="btn btn-outline-primary">
+        ✨ ИИ-поиск
+      </button>
+    </div>
+
+    <div id="category-chips" class="d-flex flex-wrap gap-2 mb-3"></div>
+
+    <div id="status-line" class="text-body-secondary small mb-2"></div>
+    <div id="video-grid" class="row row-cols-2 row-cols-md-3 g-2"></div>
+    <div class="text-center my-3">
+      <button type="button" id="btn-load-more" class="btn btn-outline-secondary d-none">
+        Показать ещё
+      </button>
+    </div>
+  </div>
+
+  <!-- Деталь видео / редактирование пометки -->
+  <div class="modal fade" id="video-modal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-scrollable">
+      <div class="modal-content" id="video-modal-content">
+        <!-- рендерится app.js -->
+      </div>
+    </div>
+  </div>
+
+  <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+  <script src="{% static 'miniapp/render.js' %}"></script>
+  <script src="{% static 'miniapp/app.js' %}"></script>
+</body>
+</html>

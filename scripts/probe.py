@@ -45,7 +45,6 @@ async def run(url: str, *, keep_record: bool, force: bool) -> int:
     )
 
     await db.init_pool()
-    await db.apply_migrations()
 
     link = detect_link(url)
     if force and link is not None and link.shortcode is not None:
