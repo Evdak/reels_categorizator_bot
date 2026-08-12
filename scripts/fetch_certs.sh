@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p certs
 
-base="https://gu-st.ru/content/Other/doc"
+base="https://gu-st.ru/content/lending"
 for name in russian_trusted_root_ca_pem russian_trusted_sub_ca_pem; do
     echo "Скачиваю ${name}..."
     # Расширение обязательно .crt — update-ca-certificates игнорирует остальные.

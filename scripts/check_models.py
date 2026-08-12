@@ -21,11 +21,17 @@ async def main() -> int:
 
     from langchain_gigachat import GigaChat
 
-    client = GigaChat(
-        credentials=settings.gigachat_credentials,
-        scope=settings.gigachat_scope,
-        verify_ssl_certs=settings.gigachat_verify_ssl,
-    )
+    kwargs: dict[str, object] = {
+        "credentials": settings.gigachat_credentials,
+        "scope": settings.gigachat_scope,
+        "verify_ssl_certs": settings.gigachat_verify_ssl,
+    }
+    if settings.gigachat_verify_ssl:
+        # Без явного bundle httpx берёт certifi, а сертификата Минцифры там
+        # нет — см. тот же приём в bot/llm.py.
+        kwargs["ca_bundle_file"] = str(settings.gigachat_ca_bundle)
+
+    client = GigaChat(**kwargs)
 
     models = await asyncio.to_thread(client.get_models)
     print("Доступные модели:")
