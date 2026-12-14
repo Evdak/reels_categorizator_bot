@@ -9,7 +9,7 @@ dependencies = [
     "asyncpg>=0.30",
     "pydantic>=2.9",
     "pydantic-settings>=2.6",
-    "yt-dlp>=2026.1.1",
+    "yt-dlp>=2026.12.6",
     "langgraph>=0.2.60",
     "langgraph-checkpoint-postgres>=2.0.0",
     # Второй драйвер Postgres, и это не оплошность: чекпоинтер LangGraph написан
